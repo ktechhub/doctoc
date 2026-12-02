@@ -140,6 +140,59 @@ def _render(
     return markdown[:insert_at] + new_block + markdown[insert_at:]
 
 
+def _combined_toc_block(
+    files, title=None, max_depth=None, exclude=None, numbered=False
+):
+    """Build a doctoc-wrapped TOC block covering several files, grouped and
+    labeled per source file, with each entry's link pointing at
+    "<path>#<slug>" instead of a same-file "#<slug>" fragment.
+
+    `files` is an iterable of (path, markdown_contents) pairs.
+    """
+    sections = []
+    for path, markdown in files:
+        file_toc = toc(
+            markdown,
+            max_depth=max_depth,
+            exclude=exclude,
+            numbered=numbered,
+            link_prefix=path,
+        )
+        if not file_toc:
+            continue
+        indented = "\n".join(
+            "  " + line if line else line for line in file_toc.split("\n")
+        )
+        sections.append(f"* {path}\n{indented}")
+
+    table_of_contents = "\n".join(sections)
+    return _toc_block(table_of_contents, title)
+
+
+def write_combined_toc(
+    paths, outfile, title=None, max_depth=None, exclude=None, numbered=False
+):
+    """Collect headers from each of `paths` and write a single combined TOC,
+    grouped and labeled per source file, to `outfile`.
+
+    Unlike `modify_and_write`, this always creates `outfile` from scratch --
+    there is no existing combined document to update in place.
+    """
+    files = []
+    for path in paths:
+        with open(path) as fp:
+            files.append((path, fp.read()))
+
+    block = _combined_toc_block(
+        files, title=title, max_depth=max_depth, exclude=exclude, numbered=numbered
+    )
+
+    with open(outfile, "w") as fp:
+        fp.write(block + "\n")
+
+    return outfile
+
+
 def modify_and_write(
     path,
     outfile=None,

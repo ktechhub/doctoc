@@ -66,7 +66,7 @@ def get_links(md_string):
             yield link_text, link_url, line_number, col_start
 
 
-def toc(md_string, max_depth=None, exclude=None, numbered=False):
+def toc(md_string, max_depth=None, exclude=None, numbered=False, link_prefix=""):
     entries = []
     n_seen = collections.defaultdict(int)
     min_level = None
@@ -103,10 +103,11 @@ def toc(md_string, max_depth=None, exclude=None, numbered=False):
             marker = "*"
 
         entries.append(
-            "{spaces}{marker} [{header}](#{link})".format(
+            "{spaces}{marker} [{header}]({prefix}#{link})".format(
                 spaces="  " * indent,
                 marker=marker,
                 header=escape(_strip(header)),
+                prefix=link_prefix,
                 link=link,
             )
         )
