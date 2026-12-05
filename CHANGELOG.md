@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/ktechhub/doctoc/compare/v1.9.1...v1.10.0) (2026-12-05)
+
+
+### Features
+
+* add --combine flag for multi-file combined TOC generation ([#65](https://github.com/ktechhub/doctoc/issues/65)) ([afb67d4](https://github.com/ktechhub/doctoc/commit/afb67d406a786b7375e786609432dda84c5a5970))
+
 ## [1.9.1](https://github.com/ktechhub/doctoc/compare/v1.9.0...v1.9.1) (2026-11-28)
 
 
