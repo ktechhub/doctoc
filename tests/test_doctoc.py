@@ -9,6 +9,7 @@ from doctoc.core import (
     is_current,
     modify_and_write,
     render_diff,
+    write_combined_toc,
     TOC_START_TAG,
     TOC_END_TAG,
 )
@@ -813,6 +814,111 @@ def test_cli_verbose_with_check_links_reports_link_count(tmp_path):
 
     assert result.exit_code == 0
     assert "Links checked: 1" in result.output
+
+
+# ---------------------------------------------------------------------------
+# write_combined_toc() / --combine
+# ---------------------------------------------------------------------------
+
+
+def test_write_combined_toc_groups_headers_per_file(tmp_path):
+    file_a = tmp_path / "a.md"
+    file_b = tmp_path / "b.md"
+    file_a.write_text("# File A\n\n## Section One\n")
+    file_b.write_text("# File B\n\n## Alpha\n")
+    dest = tmp_path / "combined.md"
+
+    write_combined_toc([str(file_a), str(file_b)], str(dest))
+
+    content = dest.read_text()
+    assert content.startswith(TOC_START_TAG)
+    assert str(file_a) in content
+    assert str(file_b) in content
+    # Order is preserved: file_a's section comes before file_b's.
+    assert content.index(str(file_a)) < content.index(str(file_b))
+
+
+def test_write_combined_toc_cross_file_anchor_links(tmp_path):
+    file_a = tmp_path / "a.md"
+    file_b = tmp_path / "b.md"
+    file_a.write_text("# File A\n\n## Section One\n")
+    file_b.write_text("# File B\n\n## Alpha\n")
+    dest = tmp_path / "combined.md"
+
+    write_combined_toc([str(file_a), str(file_b)], str(dest))
+
+    content = dest.read_text()
+    assert f"[File A]({file_a}#file-a)" in content
+    assert f"[Section One]({file_a}#section-one)" in content
+    assert f"[File B]({file_b}#file-b)" in content
+    assert f"[Alpha]({file_b}#alpha)" in content
+
+
+def test_write_combined_toc_does_not_touch_source_files(tmp_path):
+    file_a = tmp_path / "a.md"
+    file_b = tmp_path / "b.md"
+    original_a = "# File A\n\n## Section One\n"
+    original_b = "# File B\n\n## Alpha\n"
+    file_a.write_text(original_a)
+    file_b.write_text(original_b)
+    dest = tmp_path / "combined.md"
+
+    write_combined_toc([str(file_a), str(file_b)], str(dest))
+
+    assert file_a.read_text() == original_a
+    assert file_b.read_text() == original_b
+
+
+def test_write_combined_toc_respects_max_depth(tmp_path):
+    file_a = tmp_path / "a.md"
+    file_a.write_text("# File A\n\n## Section One\n\n### Deep\n")
+    dest = tmp_path / "combined.md"
+
+    write_combined_toc([str(file_a)], str(dest), max_depth=2)
+
+    content = dest.read_text()
+    assert "Section One" in content
+    assert "Deep" not in content
+
+
+def test_cli_combine_writes_single_combined_outfile(tmp_path):
+    file_a = tmp_path / "a.md"
+    file_b = tmp_path / "b.md"
+    file_a.write_text("# File A\n\n## Section One\n")
+    file_b.write_text("# File B\n\n## Alpha\n")
+    dest = tmp_path / "combined.md"
+
+    result = CliRunner().invoke(
+        main, ["--combine", "-o", str(dest), str(file_a), str(file_b)]
+    )
+
+    assert result.exit_code == 0
+    content = dest.read_text()
+    assert str(file_a) in content
+    assert str(file_b) in content
+    # The regular per-file write path is untouched when --combine is used.
+    assert not file_a.read_text().startswith(TOC_START_TAG)
+    assert not file_b.read_text().startswith(TOC_START_TAG)
+
+
+def test_cli_combine_without_outfile_errors(tmp_path):
+    md_file = tmp_path / "test.md"
+    md_file.write_text("# Title\n")
+
+    result = CliRunner().invoke(main, ["--combine", str(md_file)])
+
+    assert result.exit_code != 0
+    assert "--combine requires --outfile" in result.output
+
+
+def test_cli_without_combine_behaves_as_before(tmp_path):
+    md_file = tmp_path / "test.md"
+    md_file.write_text("# Title\n")
+
+    result = CliRunner().invoke(main, [str(md_file)])
+
+    assert result.exit_code == 0
+    assert md_file.read_text().startswith(TOC_START_TAG)
 
 
 if __name__ == "__main__":

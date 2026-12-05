@@ -11,6 +11,7 @@ from .core import (
     is_current,
     modify_and_write,
     render_diff,
+    write_combined_toc,
 )
 from .markdown import MarkdownError, as_link, get_links, headers
 
@@ -176,6 +177,13 @@ def _resolve_paths(patterns):
     "existing TOC block was updated or a new one inserted, and (with "
     "--check-links) how many links were checked.",
 )
+@click.option(
+    "--combine",
+    is_flag=True,
+    help="Combine headers from all input files into a single TOC, grouped "
+    "and labeled per source file, and write it to --outfile instead of "
+    "updating each file in place. Requires --outfile.",
+)
 def main(
     markdown_files,
     outfile,
@@ -191,12 +199,37 @@ def main(
     numbered,
     on_invalid_link,
     verbose,
+    combine,
 ):
     """Generate or update a table of contents for one or more Markdown files.
 
     MARKDOWN_FILES may be file paths or glob patterns (e.g. '**/*.md').
     """
     paths = _resolve_paths(markdown_files)
+
+    if combine:
+        if not outfile:
+            click.echo(
+                click.style("--combine requires --outfile.", fg="red"), color=True
+            )
+            sys.exit(1)
+        try:
+            dest = write_combined_toc(
+                paths,
+                outfile,
+                title=title,
+                max_depth=max_depth,
+                exclude=exclude,
+                numbered=numbered,
+            )
+            click.echo(
+                click.style(f"Success: wrote combined TOC to {dest}", fg="green"),
+                color=True,
+            )
+        except OSError as e:
+            click.echo(click.style(f"Failed: {e}", fg="red"), color=True)
+            sys.exit(1)
+        return
 
     if outfile and len(paths) > 1:
         click.echo(
