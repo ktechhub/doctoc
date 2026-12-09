@@ -921,5 +921,95 @@ def test_cli_without_combine_behaves_as_before(tmp_path):
     assert md_file.read_text().startswith(TOC_START_TAG)
 
 
+# ---------------------------------------------------------------------------
+# --interactive
+# ---------------------------------------------------------------------------
+
+
+def test_cli_missing_args_without_interactive_still_errors():
+    result = CliRunner().invoke(main, [])
+
+    assert result.exit_code == 2
+    assert "Missing argument 'MARKDOWN_FILES...'." in result.output
+
+
+@patch("doctoc.cli.click.confirm")
+@patch("doctoc.cli.click.prompt")
+def test_cli_interactive_prompts_for_missing_file(mock_prompt, mock_confirm, tmp_path):
+    md_file = tmp_path / "test.md"
+    md_file.write_text("# Title\n\n## Section\n")
+    mock_prompt.side_effect = [str(md_file), "", ""]
+    mock_confirm.side_effect = [False, True]
+
+    result = CliRunner().invoke(main, ["--interactive"])
+
+    assert result.exit_code == 0
+    assert md_file.read_text().startswith(TOC_START_TAG)
+
+
+@patch("doctoc.cli.click.confirm")
+@patch("doctoc.cli.click.prompt")
+def test_cli_interactive_matches_equivalent_flags(mock_prompt, mock_confirm, tmp_path):
+    content = "# Title\n\n## Section One\n\n### Sub\n\n## Section Two\n"
+    interactive_file = tmp_path / "interactive.md"
+    flags_file = tmp_path / "flags.md"
+    interactive_file.write_text(content)
+    flags_file.write_text(content)
+
+    mock_prompt.side_effect = ["2", "My TOC"]
+    mock_confirm.side_effect = [False, True]
+
+    result = CliRunner().invoke(main, ["--interactive", str(interactive_file)])
+    assert result.exit_code == 0
+
+    CliRunner().invoke(main, ["--max-depth", "2", "--title", "My TOC", str(flags_file)])
+
+    assert interactive_file.read_text() == flags_file.read_text()
+
+
+@patch("doctoc.cli.click.confirm")
+@patch("doctoc.cli.click.prompt")
+def test_cli_interactive_abort_does_not_write(mock_prompt, mock_confirm, tmp_path):
+    md_file = tmp_path / "test.md"
+    original = "# Title\n\n## Section\n"
+    md_file.write_text(original)
+    mock_prompt.side_effect = ["", ""]
+    mock_confirm.side_effect = [False, False]
+
+    result = CliRunner().invoke(main, ["--interactive", str(md_file)])
+
+    assert result.exit_code == 0
+    assert "Aborted" in result.output
+    assert md_file.read_text() == original
+
+
+def test_cli_interactive_has_no_effect_with_check(tmp_path):
+    md_file = tmp_path / "test.md"
+    md_file.write_text("# Title\n")
+
+    result = CliRunner().invoke(main, ["--interactive", "--check", str(md_file)])
+
+    assert result.exit_code != 0
+    assert "Preview" not in result.output
+
+
+@patch("doctoc.cli.click.confirm")
+@patch("doctoc.cli.click.prompt")
+def test_cli_interactive_does_not_reprompt_for_given_flags(
+    mock_prompt, mock_confirm, tmp_path
+):
+    md_file = tmp_path / "test.md"
+    md_file.write_text("# Title\n\n## Section\n")
+    mock_confirm.side_effect = [False, True]
+
+    result = CliRunner().invoke(
+        main,
+        ["--interactive", "--max-depth", "1", "--title", "Fixed", str(md_file)],
+    )
+
+    assert result.exit_code == 0
+    mock_prompt.assert_not_called()
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

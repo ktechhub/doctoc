@@ -98,9 +98,18 @@ def _resolve_paths(patterns):
 
 
 @click.command()
-@click.argument("markdown_files", nargs=-1, required=True)
+@click.argument("markdown_files", nargs=-1, required=False)
 @click.option(
     "--outfile", "-o", help="Output file (only valid when processing a single file)."
+)
+@click.option(
+    "--interactive",
+    "-i",
+    is_flag=True,
+    help="Prompt interactively for the file(s), max depth, title, and "
+    "whether to check links instead of requiring flags up front, and show "
+    "a preview before writing. Has no effect on options already given as "
+    "flags, and does not apply with --check, --dry-run, or --combine.",
 )
 @click.option(
     "--check-links", "-cl", is_flag=True, help="Check validity of hyperlinks."
@@ -187,6 +196,7 @@ def _resolve_paths(patterns):
 def main(
     markdown_files,
     outfile,
+    interactive,
     check_links,
     title,
     max_depth,
@@ -205,7 +215,52 @@ def main(
 
     MARKDOWN_FILES may be file paths or glob patterns (e.g. '**/*.md').
     """
+    if not markdown_files:
+        if interactive:
+            file_input = click.prompt("Markdown file(s) (space-separated)")
+            markdown_files = tuple(file_input.split())
+        else:
+            raise click.UsageError("Missing argument 'MARKDOWN_FILES...'.")
+
     paths = _resolve_paths(markdown_files)
+
+    if interactive and not (check or dry_run or combine):
+        if max_depth is None:
+            depth_input = click.prompt(
+                "Maximum heading depth (leave blank for no limit)",
+                default="",
+                show_default=False,
+            )
+            max_depth = int(depth_input) if depth_input.strip() else None
+        if title is None:
+            title_input = click.prompt(
+                "Custom TOC title (leave blank for default)",
+                default="",
+                show_default=False,
+            )
+            title = title_input if title_input.strip() else None
+        if not check_links:
+            check_links = click.confirm("Check hyperlinks?", default=False)
+
+        for path in paths:
+            diff = render_diff(
+                path,
+                title=title,
+                max_depth=max_depth,
+                exclude=exclude,
+                after=after,
+                wrap_existing=wrap_existing,
+                numbered=numbered,
+            )
+            click.echo(f"Preview for {path}:")
+            if diff:
+                click.echo(diff, nl=False)
+            else:
+                click.echo(click.style("  (already up to date)", fg="green"))
+
+        if not click.confirm("Proceed with writing the TOC?", default=True):
+            click.echo("Aborted.")
+            return
 
     if combine:
         if not outfile:
