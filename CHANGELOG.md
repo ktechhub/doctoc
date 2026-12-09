@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.10.0](https://github.com/ktechhub/doctoc/compare/v1.9.1...v1.10.0) (2026-12-09)
+
+
+### Features
+
+* add --combine flag for multi-file combined TOC generation ([#65](https://github.com/ktechhub/doctoc/issues/65)) ([afb67d4](https://github.com/ktechhub/doctoc/commit/afb67d406a786b7375e786609432dda84c5a5970))
+* add --interactive flag for step-by-step TOC generation ([2fa2f71](https://github.com/ktechhub/doctoc/commit/2fa2f718e95f7f5b29143133ed26dd20a01a7c65))
+* add --interactive flag for step-by-step TOC generation ([#67](https://github.com/ktechhub/doctoc/issues/67)) ([8e70c40](https://github.com/ktechhub/doctoc/commit/8e70c40571db6c1161c5d31479d2838815ebada1))
+
 ## [1.9.1](https://github.com/ktechhub/doctoc/compare/v1.9.0...v1.9.1) (2026-11-28)
 
 
