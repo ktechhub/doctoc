@@ -30,3 +30,21 @@ jobs:
 
       - name: Run tests
         run: pytest --verbose tests/
+
+  pypi-smoke-test:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install doctoc from PyPI
+        run: pip install doctoc
+
+      - name: Try it out
+        run: |
+          doctoc --help
+          printf '# Title\n\n## Section One\n\n## Section Two\n' > smoke.md
+          doctoc smoke.md
+          cat smoke.md
