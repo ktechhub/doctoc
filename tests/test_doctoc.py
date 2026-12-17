@@ -240,6 +240,39 @@ def test_toc_numbered_nested_restarts_per_level():
     assert lines[4] == "  1. [Gamma](#gamma)"
 
 
+def test_toc_sort_default_unchanged():
+    md = "# Charlie\n# Alpha\n# Bravo"
+    assert toc(md) == toc(md, sort=None) == toc(md, sort="none")
+    result = toc(md)
+    lines = result.split("\n")
+    assert lines[0] == "* [Charlie](#charlie)"
+    assert lines[1] == "* [Alpha](#alpha)"
+    assert lines[2] == "* [Bravo](#bravo)"
+
+
+def test_toc_sort_alpha_flat():
+    md = "# Charlie\n# Alpha\n# Bravo"
+    result = toc(md, sort="alpha")
+    lines = result.split("\n")
+    assert lines[0] == "* [Alpha](#alpha)"
+    assert lines[1] == "* [Bravo](#bravo)"
+    assert lines[2] == "* [Charlie](#charlie)"
+
+
+def test_toc_sort_alpha_preserves_nesting():
+    # Siblings under each parent are sorted independently; nesting/indentation
+    # is preserved rather than flattened.
+    md = "# Zeta\n## Yankee\n## Xray\n# Alpha\n## Delta\n## Charlie"
+    result = toc(md, sort="alpha")
+    lines = result.split("\n")
+    assert lines[0] == "* [Alpha](#alpha)"
+    assert lines[1] == "  * [Charlie](#charlie)"
+    assert lines[2] == "  * [Delta](#delta)"
+    assert lines[3] == "* [Zeta](#zeta)"
+    assert lines[4] == "  * [Xray](#xray)"
+    assert lines[5] == "  * [Yankee](#yankee)"
+
+
 # ---------------------------------------------------------------------------
 # modify_and_write()
 # ---------------------------------------------------------------------------
@@ -466,6 +499,20 @@ def test_cli_exclude_option(tmp_path):
     toc_section = md_file.read_text().split(TOC_END_TAG)[0]
     assert "Notes" in toc_section
     assert "Appendix" not in toc_section
+
+
+def test_cli_sort_alpha_option(tmp_path):
+    md_file = tmp_path / "test.md"
+    md_file.write_text("# Charlie\n# Alpha\n# Bravo\n")
+
+    result = CliRunner().invoke(main, ["--sort", "alpha", str(md_file)])
+    assert result.exit_code == 0
+    toc_section = md_file.read_text().split(TOC_END_TAG)[0]
+    assert (
+        toc_section.index("Alpha")
+        < toc_section.index("Bravo")
+        < toc_section.index("Charlie")
+    )
 
 
 def test_cli_backup_option(tmp_path):

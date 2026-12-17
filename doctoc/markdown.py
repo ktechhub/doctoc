@@ -66,18 +66,60 @@ def get_links(md_string):
             yield link_text, link_url, line_number, col_start
 
 
-def toc(md_string, max_depth=None, exclude=None, numbered=False, link_prefix=""):
+def _sort_siblings_alpha(entries):
+    """Reorder a flat (level, header) list so that siblings under the same
+    parent are sorted alphabetically (case-insensitive), while preserving
+    the parent/child nesting implied by heading levels.
+    """
+    root = []
+    # Stack of (level, children_list) frames; a header becomes a child of
+    # the nearest enclosing frame with a strictly smaller level.
+    stack = [(-1, root)]
+    for level, header in entries:
+        while stack[-1][0] >= level:
+            stack.pop()
+        node = (level, header, [])
+        stack[-1][1].append(node)
+        stack.append((level, node[2]))
+
+    def flatten(children):
+        result = []
+        for level, header, grandchildren in sorted(
+            children, key=lambda node: node[1].lower()
+        ):
+            result.append((level, header))
+            result.extend(flatten(grandchildren))
+        return result
+
+    return flatten(root)
+
+
+def toc(
+    md_string,
+    max_depth=None,
+    exclude=None,
+    numbered=False,
+    link_prefix="",
+    sort=None,
+):
     entries = []
     n_seen = collections.defaultdict(int)
     min_level = None
     counters = collections.defaultdict(int)
     last_indent = -1
 
+    filtered = []
     for level, header in headers(md_string):
         if max_depth is not None and level > max_depth:
             continue
         if exclude and any(pattern in header for pattern in exclude):
             continue
+        filtered.append((level, header))
+
+    if sort == "alpha":
+        filtered = _sort_siblings_alpha(filtered)
+
+    for level, header in filtered:
         if min_level is None:
             min_level = level
 

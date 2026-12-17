@@ -193,6 +193,13 @@ def _resolve_paths(patterns):
     "and labeled per source file, and write it to --outfile instead of "
     "updating each file in place. Requires --outfile.",
 )
+@click.option(
+    "--sort",
+    type=click.Choice(["none", "alpha"]),
+    default="none",
+    help="Order TOC entries: 'none' (default) keeps document order, "
+    "'alpha' sorts sibling entries alphabetically while preserving nesting.",
+)
 def main(
     markdown_files,
     outfile,
@@ -210,6 +217,7 @@ def main(
     on_invalid_link,
     verbose,
     combine,
+    sort,
 ):
     """Generate or update a table of contents for one or more Markdown files.
 
@@ -251,6 +259,7 @@ def main(
                 after=after,
                 wrap_existing=wrap_existing,
                 numbered=numbered,
+                sort=sort,
             )
             click.echo(f"Preview for {path}:")
             if diff:
@@ -276,6 +285,7 @@ def main(
                 max_depth=max_depth,
                 exclude=exclude,
                 numbered=numbered,
+                sort=sort,
             )
             click.echo(
                 click.style(f"Success: wrote combined TOC to {dest}", fg="green"),
@@ -307,6 +317,7 @@ def main(
                     after=after,
                     wrap_existing=wrap_existing,
                     numbered=numbered,
+                    sort=sort,
                 ):
                     click.echo(click.style(f"OK: {path} is up to date", fg="green"))
                 else:
@@ -323,6 +334,7 @@ def main(
                     after=after,
                     wrap_existing=wrap_existing,
                     numbered=numbered,
+                    sort=sort,
                 )
                 if diff:
                     click.echo(diff, nl=False)
@@ -352,6 +364,7 @@ def main(
                 after=after,
                 wrap_existing=wrap_existing,
                 numbered=numbered,
+                sort=sort,
             )
             click.echo(
                 click.style(f"Success: wrote TOC to {dest}", fg="green"), color=True
