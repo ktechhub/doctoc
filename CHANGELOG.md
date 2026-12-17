@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0](https://github.com/ktechhub/doctoc/compare/v1.10.0...v1.11.0) (2026-12-17)
+
+
+### Features
+
+* add --sort option for alphabetical TOC entry ordering ([1113d32](https://github.com/ktechhub/doctoc/commit/1113d32b8b006cfb59e326714dc0b0c99075784d))
+* add --sort option for alphabetical TOC entry ordering ([#69](https://github.com/ktechhub/doctoc/issues/69)) ([bef24b3](https://github.com/ktechhub/doctoc/commit/bef24b3211c1766fc5f7054f621051b825b6c6b6))
+
 ## [1.10.0](https://github.com/ktechhub/doctoc/compare/v1.9.1...v1.10.0) (2026-12-09)
 
 
