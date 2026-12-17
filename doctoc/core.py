@@ -94,9 +94,10 @@ def _render(
     after=None,
     wrap_existing=False,
     numbered=False,
+    sort=None,
 ):
     table_of_contents = toc(
-        markdown, max_depth=max_depth, exclude=exclude, numbered=numbered
+        markdown, max_depth=max_depth, exclude=exclude, numbered=numbered, sort=sort
     )
     toc_section = _toc_block(table_of_contents, title)
 
@@ -141,7 +142,7 @@ def _render(
 
 
 def _combined_toc_block(
-    files, title=None, max_depth=None, exclude=None, numbered=False
+    files, title=None, max_depth=None, exclude=None, numbered=False, sort=None
 ):
     """Build a doctoc-wrapped TOC block covering several files, grouped and
     labeled per source file, with each entry's link pointing at
@@ -157,6 +158,7 @@ def _combined_toc_block(
             exclude=exclude,
             numbered=numbered,
             link_prefix=path,
+            sort=sort,
         )
         if not file_toc:
             continue
@@ -170,7 +172,13 @@ def _combined_toc_block(
 
 
 def write_combined_toc(
-    paths, outfile, title=None, max_depth=None, exclude=None, numbered=False
+    paths,
+    outfile,
+    title=None,
+    max_depth=None,
+    exclude=None,
+    numbered=False,
+    sort=None,
 ):
     """Collect headers from each of `paths` and write a single combined TOC,
     grouped and labeled per source file, to `outfile`.
@@ -184,7 +192,12 @@ def write_combined_toc(
             files.append((path, fp.read()))
 
     block = _combined_toc_block(
-        files, title=title, max_depth=max_depth, exclude=exclude, numbered=numbered
+        files,
+        title=title,
+        max_depth=max_depth,
+        exclude=exclude,
+        numbered=numbered,
+        sort=sort,
     )
 
     with open(outfile, "w") as fp:
@@ -203,6 +216,7 @@ def modify_and_write(
     after=None,
     wrap_existing=False,
     numbered=False,
+    sort=None,
 ):
     with open(path) as fp:
         markdown = fp.read()
@@ -219,6 +233,7 @@ def modify_and_write(
         after=after,
         wrap_existing=wrap_existing,
         numbered=numbered,
+        sort=sort,
     )
 
     dest = outfile or path
@@ -236,6 +251,7 @@ def render_diff(
     after=None,
     wrap_existing=False,
     numbered=False,
+    sort=None,
 ):
     """Return a unified diff of what modify_and_write would change, without writing.
 
@@ -252,6 +268,7 @@ def render_diff(
         after=after,
         wrap_existing=wrap_existing,
         numbered=numbered,
+        sort=sort,
     )
     if new_markdown == markdown:
         return ""
@@ -275,6 +292,7 @@ def is_current(
     after=None,
     wrap_existing=False,
     numbered=False,
+    sort=None,
 ):
     """Return True if path's TOC already matches what doctoc would generate.
 
@@ -291,4 +309,5 @@ def is_current(
         after=after,
         wrap_existing=wrap_existing,
         numbered=numbered,
+        sort=sort,
     )
