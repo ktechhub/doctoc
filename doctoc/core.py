@@ -95,9 +95,15 @@ def _render(
     wrap_existing=False,
     numbered=False,
     sort=None,
+    path=None,
 ):
     table_of_contents = toc(
-        markdown, max_depth=max_depth, exclude=exclude, numbered=numbered, sort=sort
+        markdown,
+        max_depth=max_depth,
+        exclude=exclude,
+        numbered=numbered,
+        sort=sort,
+        path=path,
     )
     toc_section = _toc_block(table_of_contents, title)
 
@@ -159,6 +165,7 @@ def _combined_toc_block(
             numbered=numbered,
             link_prefix=path,
             sort=sort,
+            path=path,
         )
         if not file_toc:
             continue
@@ -234,6 +241,7 @@ def modify_and_write(
         wrap_existing=wrap_existing,
         numbered=numbered,
         sort=sort,
+        path=path,
     )
 
     dest = outfile or path
@@ -269,6 +277,7 @@ def render_diff(
         wrap_existing=wrap_existing,
         numbered=numbered,
         sort=sort,
+        path=path,
     )
     if new_markdown == markdown:
         return ""
@@ -310,4 +319,5 @@ def is_current(
         wrap_existing=wrap_existing,
         numbered=numbered,
         sort=sort,
+        path=path,
     )
