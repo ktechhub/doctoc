@@ -25,7 +25,9 @@ def _check_links(markdown_file, contents, on_invalid_link="warn"):
             click.style(f"Checking hyperlinks in {markdown_file}...", fg="yellow"),
             color=True,
         )
-    valid_http_fragments = {"#" + as_link(h) for (_, h) in headers(contents)}
+    valid_http_fragments = {
+        "#" + as_link(h) for (_, h) in headers(contents, path=markdown_file)
+    }
 
     counts = {"valid": 0, "invalid": 0, "timeout": 0, "error": 0, "unrecognized": 0}
 
@@ -347,7 +349,7 @@ def main(
                     original_contents = fp.read()
 
             if verbose:
-                header_count = len(list(headers(original_contents)))
+                header_count = len(list(headers(original_contents, path=path)))
                 toc_status = (
                     "updated existing TOC block"
                     if TOC_START_TAG in original_contents

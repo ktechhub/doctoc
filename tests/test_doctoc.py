@@ -3,7 +3,7 @@ from unittest.mock import patch, MagicMock
 import pytest
 from click.testing import CliRunner
 from doctoc.cli import main
-from doctoc.markdown import as_link, escape, get_links, headers, toc
+from doctoc.markdown import MarkdownError, as_link, escape, get_links, headers, toc
 from doctoc.core import (
     ExistingUnmanagedTocError,
     is_current,
@@ -47,6 +47,25 @@ def test_headers_ignores_indented_code_block():
     result = list(headers(md))
     assert (1, "H1") in result
     assert not any(h == "not a header (4 spaces)" for _, h in result)
+
+
+def test_headers_unterminated_fence_raises():
+    md = "# Real\n```\n# Fake\n## Still Fake"
+    with pytest.raises(MarkdownError, match="line 2"):
+        list(headers(md))
+
+
+def test_headers_unterminated_fence_names_path():
+    md = "# Real\n```\n# Fake"
+    with pytest.raises(MarkdownError, match="notes.md"):
+        list(headers(md, path="notes.md"))
+
+
+def test_headers_unterminated_fence_omits_path_when_absent():
+    md = "# Real\n```\n# Fake"
+    with pytest.raises(MarkdownError) as excinfo:
+        list(headers(md))
+    assert str(excinfo.value).startswith("unterminated code fence")
 
 
 # ---------------------------------------------------------------------------
@@ -720,6 +739,19 @@ def test_cli_existing_unmanaged_toc_without_flag_errors(tmp_path):
     result = CliRunner().invoke(main, [str(md_file)])
 
     assert result.exit_code != 0
+    assert md_file.read_text() == original
+
+
+def test_cli_unterminated_fence_errors(tmp_path):
+    md_file = tmp_path / "test.md"
+    original = "# H1\n```\n# Fake\n## Still Fake\n"
+    md_file.write_text(original)
+
+    result = CliRunner().invoke(main, [str(md_file)])
+
+    assert result.exit_code != 0
+    assert "unterminated code fence" in result.output
+    assert str(md_file) in result.output
     assert md_file.read_text() == original
 
 

@@ -101,6 +101,7 @@ def toc(
     numbered=False,
     link_prefix="",
     sort=None,
+    path=None,
 ):
     entries = []
     n_seen = collections.defaultdict(int)
@@ -109,7 +110,7 @@ def toc(
     last_indent = -1
 
     filtered = []
-    for level, header in headers(md_string):
+    for level, header in headers(md_string, path=path):
         if max_depth is not None and level > max_depth:
             continue
         if exclude and any(pattern in header for pattern in exclude):
@@ -156,20 +157,23 @@ def toc(
     return "\n".join(entries)
 
 
-def headers(md_string):
+def headers(md_string, path=None):
     in_fence = False
     fence_marker = None
+    fence_start_line = None
 
-    for line in md_string.split("\n"):
+    for line_number, line in enumerate(md_string.split("\n"), start=1):
         fence_match = FENCE_PAT.match(line)
         if fence_match:
             marker = fence_match.group(1)
             if not in_fence:
                 in_fence = True
                 fence_marker = marker
+                fence_start_line = line_number
             elif marker == fence_marker:
                 in_fence = False
                 fence_marker = None
+                fence_start_line = None
             continue
 
         if in_fence:
@@ -179,3 +183,10 @@ def headers(md_string):
         if header:
             level = len(header.group(1))
             yield level, header.group(2)
+
+    if in_fence:
+        where = f"{path}: " if path else ""
+        raise MarkdownError(
+            f"{where}unterminated code fence (opened with '{fence_marker}' "
+            f"at line {fence_start_line})"
+        )
